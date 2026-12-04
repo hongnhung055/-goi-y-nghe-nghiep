@@ -399,10 +399,10 @@ tinh_cach = {
     "Extraversion": "Tính hướng ngoại",
     "Agreeableness": "Tính hòa đồng",
     "Emotional_Range": "Biến động cảm xúc",
-    "Conversation": "Khả năng hội thoại",
+    "Conversation": "Coi trọng sự ổn định",  # ten cot goc viet nham tu "Conservation" (Schwartz)
     "Openness to Change": "Sẵn sàng thay đổi",
     "Hedonism": "Xu hướng tận hưởng",
-    "Self-enhancement": "Phát triển bản thân",
+    "Self-enhancement": "Đề cao thành tích, địa vị",
     "Self-transcendence": "Quan tâm cộng đồng"
 }
 
@@ -457,7 +457,9 @@ mo_ta = {
 #   Diem cuoi = w_ml * mo hinh ML + w_nganh * nganh hoc + w_st * so thich
 # w_ml toi da 50% va giam theo do tu tin cua mo hinh: khi nguoi dung de
 # cac nang luc ngang nhau, mo hinh chi doan mo (nghe cao nhat ~30%) nen
-# phan ML gan nhu khong tinh; phan con lai chia cho nganh/so thich theo 3:2.
+# phan ML gan nhu khong tinh; phan con lai chia DEU cho nganh/so thich (1:1).
+# Khi nganh va so thich chi ve hai nghe khac nhau, hai ben ngang diem nhau
+# va phan ML quyet dinh thu tu; khi ca hai cung chi mot nghe thi nghe do dan dau.
 #
 # Moi nguon cho moi nghe mot muc phu hop tu 0 den 1 (khong chia deu cho
 # cac nghe), nen Diem cuoi = 100% khi ca ba nguon cung xep nghe do cao nhat:
@@ -465,9 +467,10 @@ mo_ta = {
 #   - So thich: lay muc cao nhat trong cac linh vuc da chon, nen chon them
 #     linh vuc khong lam loang diem cua linh vuc khac.
 #   - ML: xac suat cua nghe chia cho xac suat lon nhat (nghe ML xep dau = 1).
-# Nho vay nganh hoc (trong so lon hon) khong bi mot so thich duy nhat lan at.
+# Truoc day ti le la 3:2 nghieng ve nganh hoc, khien chon so thich "Thiet ke
+# do hoa" (va ca mo hinh cung chon nghe nay) van bi nghe an ninh vuot len.
 
-TRONG_SO = {"ml": 0.5, "nganh": 0.3, "so_thich": 0.2}
+TRONG_SO = {"ml": 0.5, "nganh": 0.25, "so_thich": 0.25}
 
 
 def tinh_trong_so(xac_suat_ml):
