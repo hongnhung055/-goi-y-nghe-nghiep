@@ -9,7 +9,7 @@ from pathlib import Path
 # ==========================================
 
 st.set_page_config(
-    page_title="Định hướng nghề nghiệp CNTT",
+    page_title="Hỗ trợ định hướng nghề nghiệp",
     page_icon="🎓",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -581,16 +581,16 @@ st.markdown("""
     <div class="brand">
         <div class="brand-logo">🎓</div>
         <div>
-            <div class="brand-name">CareerPath IT</div>
-            <div class="brand-sub">Hệ thống định hướng nghề nghiệp cho sinh viên</div>
+            <div class="brand-name">Hệ thống hỗ trợ định hướng nghề nghiệp cho sinh viên CNTT</div>
+            <div class="brand-sub">Gợi ý nghề nghiệp dựa trên học máy</div>
         </div>
     </div>
     <div class="badge-pill">Mô hình <b>●</b> sẵn sàng</div>
 </div>
 
 <div class="hero">
-    <span class="eyebrow">Machine Learning · Định hướng nghề nghiệp</span>
-    <h1>Khám phá nghề nghiệp CNTT<br>phù hợp với bạn</h1>
+    <span class="eyebrow">Học máy · Định hướng nghề nghiệp</span>
+    <h1>Hệ thống hỗ trợ định hướng nghề nghiệp<br>cho sinh viên CNTT</h1>
     <p>Trả lời vài câu hỏi về năng lực và tính cách. Hệ thống sẽ phân tích và đề xuất
     những vị trí công việc Công nghệ thông tin phù hợp nhất với hồ sơ của bạn.</p>
     <div class="hero-stats">
@@ -1035,7 +1035,7 @@ elif st.session_state.get("da_du_doan"):
 # ==========================================
 
 st.markdown(
-    '<div class="footer">© CareerPath IT · Hệ thống hỗ trợ định hướng nghề nghiệp '
-    'cho sinh viên bằng Machine Learning</div>',
+    '<div class="footer">Đồ án tốt nghiệp · Xây dựng hệ thống hỗ trợ định hướng nghề nghiệp '
+    'cho sinh viên dựa trên học máy</div>',
     unsafe_allow_html=True
 )
