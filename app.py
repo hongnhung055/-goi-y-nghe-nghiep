@@ -246,6 +246,7 @@ span[data-baseweb="tag"] svg { fill: var(--primary) !important; }
 .s-ml { background: var(--primary) !important; }
 .s-ng { background: var(--accent) !important; }
 .s-st { background: #f0a43a !important; }
+.s-kn { background: #8b5cf6 !important; }
 .rank-src { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .rank-src .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
 
@@ -473,14 +474,29 @@ mo_ta = {
 TRONG_SO = {"ml": 0.5, "nganh": 0.25, "so_thich": 0.25}
 
 
-def tinh_trong_so(xac_suat_ml):
-    """Tra ve (w_ml, w_nganh, w_so_thich, do_tin_cay) cong lai bang 1."""
+def tinh_trong_so(xac_suat_ml, co_kinh_nghiem=False):
+    """Tra ve (w_ml, w_nganh, w_so_thich, w_kinh_nghiem, do_tin_cay) cong lai bang 1.
+
+    Khong khai bao kinh nghiem: giu dung cach chia cua ban goc (nganh : so thich = 1 : 1),
+    nen ket qua trung voi bao cao. Co kinh nghiem: phan con lai chia deu 1 : 1 : 1.
+    """
     n = len(xac_suat_ml)
     do_tin_cay = max(0.0, (max(xac_suat_ml) - 1 / n) / (1 - 1 / n))
     w_ml = TRONG_SO["ml"] * do_tin_cay
     con_lai = 1 - w_ml
+    if co_kinh_nghiem:
+        return w_ml, con_lai / 3, con_lai / 3, con_lai / 3, do_tin_cay
     ti_le_nganh = TRONG_SO["nganh"] / (TRONG_SO["nganh"] + TRONG_SO["so_thich"])
-    return w_ml, con_lai * ti_le_nganh, con_lai * (1 - ti_le_nganh), do_tin_cay
+    return w_ml, con_lai * ti_le_nganh, con_lai * (1 - ti_le_nganh), 0.0, do_tin_cay
+
+
+# Kinh nghiem thuc te: dung lai bang linh vuc -> nghe cua phan so thich,
+# nhan them he so theo muc kinh nghiem (luat tu dat, chua duoc kiem chung).
+MUC_KINH_NGHIEM = {
+    "Dự án môn học / tự học": 0.5,
+    "Thực tập": 0.8,
+    "Đã đi làm": 1.0,
+}
 
 nganh_nghe = {
     "Công nghệ thông tin": {
@@ -751,6 +767,27 @@ with st.container():
         )
 
     with st.container(border=True):
+        panel_header("💼", "Kinh nghiệm thực tế",
+                     "Không bắt buộc. Lĩnh vực bạn đã làm dự án, thực tập hoặc đi làm.")
+
+        kn1, kn2 = st.columns([2, 1])
+        with kn1:
+            kinh_nghiem = st.multiselect(
+                "Bạn đã có kinh nghiệm ở lĩnh vực nào?",
+                so_thich_options,
+                key="kinh_nghiem",
+                placeholder="Bỏ trống nếu chưa có kinh nghiệm..."
+            )
+        with kn2:
+            muc_kn = st.selectbox(
+                "Mức kinh nghiệm cao nhất",
+                list(MUC_KINH_NGHIEM.keys()),
+                key="muc_kn"
+            )
+        note("ℹ️ Kinh nghiệm được chấm theo luật tự đặt (như lĩnh vực quan tâm), "
+             "không do mô hình học. Bỏ trống thì kết quả giống bản gốc.")
+
+    with st.container(border=True):
         panel_header("🧠", "Đặc điểm cá nhân", "Đánh giá từ 0 đến 10 theo cảm nhận của bản thân.")
 
         diem_tinh_cach = {}
@@ -795,7 +832,8 @@ with st.container():
         note(
             "Điểm phù hợp được kết hợp từ 3 nguồn: <b>mô hình ML</b> "
             "(4 năng lực + 10 đặc điểm cá nhân, tối đa 50% tùy độ tự tin), "
-            "<b>ngành học</b> và <b>lĩnh vực quan tâm</b>. Hãy đánh giá năng lực có "
+            "<b>ngành học</b> và <b>lĩnh vực quan tâm</b>; nếu khai báo <b>kinh nghiệm thực tế</b> "
+            "thì kinh nghiệm là nguồn thứ tư. Hãy đánh giá năng lực có "
             "điểm mạnh, điểm yếu rõ ràng để mô hình ML có căn cứ. GPA, điểm môn học "
             "và kỹ năng bổ sung chưa ảnh hưởng đến kết quả."
         )
@@ -859,7 +897,9 @@ elif st.session_state.get("da_du_doan"):
         nghe_anh = encoder.inverse_transform(model.classes_.astype(int))
 
         xac_suat_ml = model.predict_proba(input_df)[0]
-        w_ml, w_nganh, w_st, do_tin_cay = tinh_trong_so(xac_suat_ml)
+        w_ml, w_nganh, w_st, w_kn, do_tin_cay = tinh_trong_so(
+            xac_suat_ml, co_kinh_nghiem=bool(kinh_nghiem)
+        )
 
         diem_nghe = pd.DataFrame({
             "Nghe_anh": nghe_anh,
@@ -872,10 +912,14 @@ elif st.session_state.get("da_du_doan"):
         diem_nghe["Diem_so_thich"] = muc_phu_hop_theo_luat(
             nghe_anh, [so_thich_nghe.get(s, {}) for s in so_thich]
         ).to_numpy()
+        diem_nghe["Diem_kinh_nghiem"] = MUC_KINH_NGHIEM[muc_kn] * muc_phu_hop_theo_luat(
+            nghe_anh, [so_thich_nghe.get(s, {}) for s in kinh_nghiem]
+        ).to_numpy()
         diem_nghe["Diem"] = (
             w_ml * diem_nghe["Diem_ML"]
             + w_nganh * diem_nghe["Diem_nganh"]
             + w_st * diem_nghe["Diem_so_thich"]
+            + w_kn * diem_nghe["Diem_kinh_nghiem"]
         )
         diem_nghe["Nghe_viet"] = diem_nghe["Nghe_anh"].map(
             lambda x: ten_nghe.get(x, x)
@@ -939,22 +983,26 @@ elif st.session_state.get("da_du_doan"):
                         ml = w_ml * row["Diem_ML"] * 100
                         ng = w_nganh * row["Diem_nganh"] * 100
                         st_ = w_st * row["Diem_so_thich"] * 100
+                        kn = w_kn * row["Diem_kinh_nghiem"] * 100
                         # Ti le (%) moi nguon trong thanh diem; dat ten rieng de
                         # khong ghi de trong so w_ml / w_st dung cho cac hang sau.
-                        p_ml, p_ng, p_st = (
-                            (x / pct * 100 if pct > 0 else 0) for x in (ml, ng, st_)
+                        p_ml, p_ng, p_st, p_kn = (
+                            (x / pct * 100 if pct > 0 else 0) for x in (ml, ng, st_, kn)
                         )
+                        kn_bar = f'<span class="s-kn" style="width:{p_kn:.1f}%"></span>' if kinh_nghiem else ""
+                        kn_lbl = f'<span><i class="dot s-kn"></i>Kinh nghiệm {kn:.1f}</span>' if kinh_nghiem else ""
                         rows_html += f"""
                         <div class="rank-row">
                             <div class="rank-badge r{i}">{i}</div>
                             <div class="rank-body">
                                 <div class="rank-name">{row['Nghe_viet']}</div>
                                 <div class="rank-en">{row['Nghe_anh']}</div>
-                                <div class="bar"><div class="stack" style="width:{pct:.1f}%"><span class="s-ml" style="width:{p_ml:.1f}%"></span><span class="s-ng" style="width:{p_ng:.1f}%"></span><span class="s-st" style="width:{p_st:.1f}%"></span></div></div>
+                                <div class="bar"><div class="stack" style="width:{pct:.1f}%"><span class="s-ml" style="width:{p_ml:.1f}%"></span><span class="s-ng" style="width:{p_ng:.1f}%"></span><span class="s-st" style="width:{p_st:.1f}%"></span>{kn_bar}</div></div>
                                 <div class="rank-src">
                                     <span><i class="dot s-ml"></i>ML {ml:.1f}</span>
                                     <span><i class="dot s-ng"></i>Ngành {ng:.1f}</span>
                                     <span><i class="dot s-st"></i>Sở thích {st_:.1f}</span>
+                                    {kn_lbl}
                                 </div>
                             </div>
                             <div class="rank-pct">{pct:.1f}%</div>
@@ -964,10 +1012,15 @@ elif st.session_state.get("da_du_doan"):
                     note(
                         f"Lần này: <b>{w_ml * 100:.0f}%</b> mô hình ML "
                         f"(độ tự tin {do_tin_cay * 100:.0f}%) + <b>{w_nganh * 100:.0f}%</b> ngành học + "
-                        f"<b>{w_st * 100:.0f}%</b> lĩnh vực quan tâm. Mô hình ML được tối đa 50% "
+                        f"<b>{w_st * 100:.0f}%</b> lĩnh vực quan tâm"
+                        + (f" + <b>{w_kn * 100:.0f}%</b> kinh nghiệm ({muc_kn.lower()})" if kinh_nghiem else "")
+                        + ". Mô hình ML được tối đa 50% "
                         "khi nó tự tin; nếu năng lực của bạn chưa có điểm nổi bật, phần ML sẽ nhỏ lại. "
-                        "Các số ML / Ngành / Sở thích là điểm mỗi nguồn đóng góp; một nghề đạt 100% "
-                        "khi cả ba nguồn đều xếp nghề đó phù hợp nhất."
+                        "Các số ML / Ngành / Sở thích"
+                        + (" / Kinh nghiệm" if kinh_nghiem else "")
+                        + " là điểm mỗi nguồn đóng góp; một nghề đạt 100% khi "
+                        + ("cả bốn nguồn" if kinh_nghiem else "cả ba nguồn")
+                        + " đều xếp nghề đó phù hợp nhất."
                     )
 
             with st.container(border=True):
@@ -989,6 +1042,12 @@ elif st.session_state.get("da_du_doan"):
                     "".join(f'<span class="chip">{s}</span>' for s in so_thich),
                     unsafe_allow_html=True
                 )
+                if kinh_nghiem:
+                    st.markdown(f"**Kinh nghiệm thực tế** ({muc_kn.lower()})")
+                    st.markdown(
+                        "".join(f'<span class="chip">{s}</span>' for s in kinh_nghiem),
+                        unsafe_allow_html=True
+                    )
 
             with st.container(border=True):
                 panel_header("🧠", "Đặc điểm cá nhân", "Điểm tự đánh giá (thang 10)")
@@ -999,7 +1058,9 @@ elif st.session_state.get("da_du_doan"):
                 "GPA": gpa,
                 **diem_mon,
                 **diem_ky_nang_khac,
-                "Sở thích": ", ".join(so_thich)
+                "Sở thích": ", ".join(so_thich),
+                "Kinh nghiệm": (f"{', '.join(kinh_nghiem)} ({muc_kn.lower()})"
+                                if kinh_nghiem else "Chưa khai báo")
             }
 
             bang = pd.DataFrame(
@@ -1018,7 +1079,7 @@ elif st.session_state.get("da_du_doan"):
 
         note(
             "⚠️ Kết quả chỉ mang tính tham khảo. Điểm phù hợp không phải xác suất chắc chắn "
-            "sinh viên phù hợp với nghề. Phần ngành học và sở thích dựa trên luật gán thủ công, "
+            "sinh viên phù hợp với nghề. Phần ngành học, sở thích và kinh nghiệm dựa trên luật gán thủ công, "
             "không do mô hình học từ dữ liệu. Việc quy đổi điểm tự đánh giá sang thang dữ liệu "
             "huấn luyện chưa được kiểm chứng. GPA, điểm môn học và kỹ năng bổ sung "
             "chưa tham gia dự đoán.",
